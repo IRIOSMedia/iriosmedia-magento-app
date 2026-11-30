@@ -148,6 +148,22 @@ fetch_irios_release() {
 
 # --- Production build -----------------------------------------------------------------------------------------------
 
+# The locales whose static files production mode needs: MAGENTO_LOCALE, en_US (the admin stays in English) and the
+# locale set for the store, each website and each store view (Stores → Configuration → General → Locale Options). A
+# store view in a locale without its files loads with no CSS or JS, for example a second store view in Spanish.
+static_locales() {
+    local locales="${MAGENTO_LOCALE:-en_US} en_US" code
+    locales+=" $(magento config:show general/locale/code 2>/dev/null)"
+    # store:website:list and store:list print tables: the code is the 5th and 6th column (after the leading |)
+    for code in $(magento store:website:list 2>/dev/null | awk -F'|' 'NR > 3 && $5 ~ /[a-z]/ { gsub(/ /, "", $5); if ($5 != "admin") print $5 }'); do
+        locales+=" $(magento config:show --scope=websites --scope-code="$code" general/locale/code 2>/dev/null)"
+    done
+    for code in $(magento store:list 2>/dev/null | awk -F'|' 'NR > 3 && $6 ~ /[a-z]/ { gsub(/ /, "", $6); if ($6 != "admin") print $6 }'); do
+        locales+=" $(magento config:show --scope=stores --scope-code="$code" general/locale/code 2>/dev/null)"
+    done
+    tr -s ' ' '\n' <<<"$locales" | grep -E '^[a-z]{2,3}_[A-Z]{2}$' | sort -u | tr '\n' ' ' | sed 's/ $//'
+}
+
 # Compiles the code and deploys the static files, the way production mode needs them. Long steps: on a small server
 # they run one at a time, with a single job.
 build_production() {
@@ -158,10 +174,10 @@ build_production() {
     say "Compiling the code (setup:di:compile)${MEMORY_PROFILE:+, $MEMORY_PROFILE server}"
     is_small && warn "Small server: this step can take 10 minutes or more."
     magento setup:di:compile
-    say "Deploying static content (${MAGENTO_LOCALE:-en_US}, $jobs job(s))"
+    local locales
+    locales="$(static_locales)"
+    say "Deploying static content (${locales}, $jobs job(s))"
     is_small && warn "Small server: this step can take 10 minutes or more."
-    local locales="${MAGENTO_LOCALE:-en_US}"
-    [[ $locales == en_US ]] || locales="$locales en_US"   # the admin stays in English
     # The deploy keeps files already in pub/static, so an updated module would still serve its old JS and CSS:
     # start from empty (pub/static/.htaccess stays)
     in_php sh -c 'rm -rf pub/static/frontend pub/static/adminhtml pub/static/deployed_version.txt var/view_preprocessed'
