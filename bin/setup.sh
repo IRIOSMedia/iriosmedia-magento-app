@@ -133,6 +133,9 @@ say "Store settings (TLS_MODE=${TLS_MODE:-letsencrypt}, $LUMA_URL)"
 # The addresses follow .env on every run, so changing a domain or TLS_MODE only needs this script again
 magento config:set web/unsecure/base_url "$LUMA_URL"
 magento config:set web/secure/base_url "$LUMA_URL"
+# The installation saves the link address (base_link_url) with the domain too: links follow it, not base_url
+magento config:set web/unsecure/base_link_url "$LUMA_URL"
+magento config:set web/secure/base_link_url "$LUMA_URL"
 secure=0
 uses_https && secure=1
 magento config:set web/secure/use_in_frontend "$secure"
@@ -195,6 +198,9 @@ if [[ $HYVA_SOURCE != none ]]; then
     in_php php -- "$HYVA_STORE_CODE" "Hyvä" < docker/magento/create-hyva-store.php
     magento config:set --scope=websites --scope-code="$HYVA_STORE_CODE" web/unsecure/base_url "$HYVA_URL"
     magento config:set --scope=websites --scope-code="$HYVA_STORE_CODE" web/secure/base_url "$HYVA_URL"
+    # Without these, the Hyvä store's links (products, categories, menu) inherit the Luma domain
+    magento config:set --scope=websites --scope-code="$HYVA_STORE_CODE" web/unsecure/base_link_url "$HYVA_URL"
+    magento config:set --scope=websites --scope-code="$HYVA_STORE_CODE" web/secure/base_link_url "$HYVA_URL"
     theme_id="$(sql "SELECT theme_id FROM theme WHERE area = 'frontend' AND theme_path = 'Hyva/default'")"
     [[ -n $theme_id ]] || die "The Hyvä theme is not registered (theme Hyva/default not found)."
     magento config:set --scope=stores --scope-code="$HYVA_STORE_CODE" design/theme/theme_id "$theme_id"
