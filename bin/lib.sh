@@ -170,6 +170,11 @@ static_locales() {
 build_production() {
     local jobs="${STATIC_JOBS:-4}"
     is_small && jobs=1
+    # Scheduled tasks and store requests create classes in generated/ while setup:di:compile empties it, and the
+    # compilation then fails ("cannot be deleted ... Directory not empty"): stop them meanwhile, the store is down anyway
+    local running
+    running="$(docker compose ps --status running --services cron web 2>/dev/null | tr '\n' ' ')"
+    [[ -z ${running// /} ]] || docker compose stop cron web >/dev/null
     say "Production mode"
     magento deploy:mode:set production --skip-compilation
     say "Compiling the code (setup:di:compile)${MEMORY_PROFILE:+, $MEMORY_PROFILE server}"
@@ -187,4 +192,6 @@ build_production() {
     magento cache:flush
     # PHP keeps compiled code in memory (opcache without timestamp checks): reload the workers to use the new code
     docker compose kill -s USR2 php >/dev/null
+    # shellcheck disable=SC2086
+    [[ -z ${running// /} ]] || docker compose up -d $running
 }
