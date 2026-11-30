@@ -55,8 +55,9 @@ composer_auth() {
 
 # A command in the php container, as www-data (the owner of the store files).
 in_php() { docker compose exec -T -u www-data php "$@"; }
-# The same, with Composer's credentials.
-in_php_auth() { docker compose exec -T -u www-data -e COMPOSER_AUTH="$(composer_auth)" php "$@"; }
+# The same, with Composer's credentials. They go through the environment (-e with only the name), not the command line,
+# so they never show in the process list (ps) of the server.
+in_php_auth() { COMPOSER_AUTH="$(composer_auth)" docker compose exec -T -u www-data -e COMPOSER_AUTH php "$@"; }
 magento() { in_php php bin/magento "$@"; }
 # --no-progress only exists on the commands that download packages; Composer rejects it on the others (config, show…).
 composer() {
