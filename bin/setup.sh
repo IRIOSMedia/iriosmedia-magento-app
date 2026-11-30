@@ -178,6 +178,12 @@ if [[ $HYVA_SOURCE != none ]]; then
         fi
         composer require hyva-themes/magento2-default-theme
     fi
+    # Hyvä's default theme sends shoppers to the Luma checkout: without these two modules the checkout of the Hyvä
+    # store view does not work, and its fallback settings below do not exist
+    if ! in_php composer show hyva-themes/magento2-luma-checkout >/dev/null 2>&1; then
+        say "Luma checkout for the Hyvä store view"
+        composer require hyva-themes/magento2-luma-checkout hyva-themes/magento2-theme-fallback
+    fi
 fi
 
 say "Updating the database (setup:upgrade)"
