@@ -391,7 +391,7 @@ For problems with the IRIOS Media module itself (ads, events, push), see the che
 │   ├── caddy/                    one Caddyfile per TLS_MODE, plus the shared password protection and reverse proxy
 │   ├── nginx/                    nginx for Magento: store view per domain, push service worker, HTTPS behind Caddy
 │   ├── php/                      PHP-FPM 8.3 image: extensions, php.ini, worker pool
-│   └── magento/                  the script that creates the Hyvä website, store and store view
+│   └── magento/                  the scripts that create the Hyvä website, store, store view and home page
 └── docs/
     ├── aws.md                    deploying and running the store on AWS EC2
     ├── irios-media.md            connecting the store to IRIOS Media

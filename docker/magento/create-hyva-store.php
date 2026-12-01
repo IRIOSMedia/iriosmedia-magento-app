@@ -12,6 +12,8 @@
  */
 declare(strict_types=1);
 
+use Magento\Catalog\Api\CategoryRepositoryInterface;
+use Magento\CatalogUrlRewrite\Model\CategoryUrlRewriteGenerator;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Bootstrap;
 use Magento\Framework\App\ResourceConnection;
@@ -23,6 +25,7 @@ use Magento\Store\Model\ResourceModel\Website as WebsiteResource;
 use Magento\Store\Model\StoreFactory;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Store\Model\WebsiteFactory;
+use Magento\UrlRewrite\Model\UrlPersistInterface;
 
 [$script, $code, $name] = $argv + [null, 'hyva', 'Hyvä'];
 if (!preg_match('/^[a-z][a-z0-9_]{0,31}$/', (string) $code)) {
@@ -104,6 +107,34 @@ if ((int) $group->getDefaultStoreId() !== (int) $store->getId()) {
 if ((int) $website->getDefaultGroupId() !== (int) $group->getId()) {
     $website->setDefaultGroupId((int) $group->getId());
     $objects->get(WebsiteResource::class)->save($website);
+}
+
+// 6. Category URLs the default store view has and the new one lacks. Saving a store view does not create them for the
+//    categories outside the menu (in the sample data, the 12 of Collections and Promotions), so their links gave 404.
+$rewrites = $table('url_rewrite');
+$missing = $db->fetchCol(
+    "SELECT DISTINCT d.entity_id FROM $rewrites d
+       LEFT JOIN $rewrites n ON n.entity_type = 'category' AND n.entity_id = d.entity_id AND n.store_id = ?
+      WHERE d.entity_type = 'category' AND d.store_id = ? AND d.redirect_type = 0 AND n.url_rewrite_id IS NULL",
+    [(int) $store->getId(), (int) $default->getId()]
+);
+if ($missing) {
+    $categories = $objects->get(CategoryRepositoryInterface::class);
+    $generator = $objects->get(CategoryUrlRewriteGenerator::class);
+    $urls = [];
+    foreach ($missing as $categoryId) {
+        $category = $categories->get((int) $categoryId, (int) $store->getId());
+        $category->setStoreId((int) $store->getId());
+        // Only the category's own URLs: the generator also returns its children's, some of which may exist already
+        foreach ($generator->generate($category) as $url) {
+            if ($url->getEntityType() === 'category' && (int) $url->getEntityId() === (int) $categoryId
+                && (int) $url->getStoreId() === (int) $store->getId()) {
+                $urls[$url->getRequestPath()] = $url;
+            }
+        }
+    }
+    $objects->get(UrlPersistInterface::class)->replace(array_values($urls));
+    echo count($missing) . " category URLs created for the '$code' store view\n";
 }
 
 echo "Hyvä store view ready: website '$code', store view '$code'\n";

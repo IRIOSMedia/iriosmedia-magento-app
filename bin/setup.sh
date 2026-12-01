@@ -209,6 +209,12 @@ if [[ $HYVA_SOURCE != none ]]; then
         || warn "Could not set the Hyvä checkout fallback: check it in Stores → Configuration → Hyvä Themes → Theme Fallback."
     magento config:set --scope=stores --scope-code="$HYVA_STORE_CODE" hyva_theme_fallback/general/theme_full_path frontend/Magento/luma \
         || true
+    # Home page: one of its own instead of Hyvä's demo one, which comes from the theme's layout and leaves no room for
+    # the home banners (docs/hyva.md)
+    in_php php -- "$HYVA_STORE_CODE" home-hyva < docker/magento/create-hyva-home.php
+    magento config:set --scope=stores --scope-code="$HYVA_STORE_CODE" web/default/cms_home_page home-hyva
+    magento config:set --scope=stores --scope-code="$HYVA_STORE_CODE" hyva_theme_general/demo_content/show_homepage_demo_content 0 \
+        || warn "Could not turn off Hyvä's demo home page: Stores → Configuration → Hyvä Themes → General."
 fi
 
 # --- Build -------------------------------------------------------------------------------------------------------------------

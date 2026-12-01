@@ -28,13 +28,16 @@ When `HYVA_SOURCE` in `.env` is `github` or `packagist`, `bin/setup.sh`:
 1. Installs Hyvä's default theme with Composer (`hyva-themes/magento2-default-theme`), with the modules it needs.
 2. Creates a **website**, a **store** and a **store view**, all with the code `hyva`
    (`docker/magento/create-hyva-store.php`). It saves them the same way the admin does, so Magento also creates
-   what a new store view needs, such as its order numbers and its product and category URLs.
+   what a new store view needs, such as its order numbers and its product and category URLs. It also creates the
+   category URLs Magento leaves out for a new store view: those of the categories outside the menu (in the sample
+   data, the 12 under Collections and Promotions), whose links would otherwise give "404 Not Found".
 3. Shares the catalog with the Luma website: the same root category, every product of the Luma website, and the same
    stock.
 4. Sets the website's addresses (base URLs) to `https://<HYVA_DOMAIN>/`.
 5. Assigns the Hyvä theme to the store view, and sets the checkout to use Magento's Luma checkout (Hyvä's theme
    fallback), which is how Hyvä's default theme works.
-6. Deploys the Hyvä static files along with the others.
+6. Gives the store view a home page of its own (see [The home page](#the-home-page)).
+7. Deploys the Hyvä static files along with the others.
 
 nginx then runs the Hyvä store view for every request to `HYVA_DOMAIN` (`docker/nginx/default.conf.template`), and
 the Luma one for the Luma domain.
@@ -50,6 +53,37 @@ create a product in the admin, tick both **Main Website** and **Hyvä** so it ap
 product you created later at once: **Catalog → Products** → tick the products (or **Select All**) → **Actions →
 Update attributes** → **Websites** tab → under **Add Product To Websites**, tick **Hyvä** → **Save**. Magento then
 creates their addresses (URL rewrites) in the Hyvä store view too.
+
+## The home page
+
+Hyvä's default theme comes with a demo home page: a hero ("This is the default Hyvä Theme") and two product
+sliders. They come from the theme's layout, not from a CMS page, so nothing can be placed between them from the
+admin, and a real store turns them off and builds its own home page. The setup does the same for the Hyvä store view
+(`docker/magento/create-hyva-home.php`):
+
+- It creates the CMS page **Home Page** with the URL key `home-hyva`, only for the Hyvä store view: a hero with the
+  sample data's yoga photo, shortcuts to four collections, a slider with the bags and another with popular products,
+  all with the sample data's images and products.
+- It places the two home banners of IRIOS Media as a store would: the **IRIOS Media Display** widgets with the tags
+  `home-main` and `home-main-mobile` below the hero, and `home-secondary` and `home-secondary-mobile` at the end,
+  with the page type "Homepage". They show nothing until those placements exist in **IRIOS Media → Display**
+  ([irios-media.md](irios-media.md)).
+- It makes that page the home page of the Hyvä store view (**Stores → Configuration → General → Web → Default
+  Pages → CMS Home Page**) and turns off Hyvä's demo home page there (**Stores → Configuration → Hyvä Themes →
+  General → Demo Content**).
+
+The Luma store view keeps the sample data's home page. To change the Hyvä one, edit **Content → Pages → Home Page**
+(the one of the Hyvä store view): running the setup again leaves it as it is. To get the original one back, delete it
+and run the setup.
+
+The sliders are Hyvä's own product slider, added to the page with a `{{block}}` directive, for example:
+
+```
+{{block class="Magento\Framework\View\Element\Template" template="Magento_Catalog::product/slider/product-slider.phtml" slider_name="home-bags" title="Bags for every day" category_ids="4" page_size="8"}}
+```
+
+The page uses inline styles rather than Tailwind classes: Hyvä builds its CSS from the theme's templates, so a class
+used only in CMS content may not exist in it.
 
 ## Where Hyvä comes from
 

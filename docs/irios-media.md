@@ -165,6 +165,10 @@ Display**, choose the theme of the store view (Luma or Hyvä), and in **Widget O
 and, on pages like the home page or CMS pages, the **Page type** (for example "Homepage"). Then add the widget to a
 page or block in **Layout Updates**.
 
+On the Hyvä store view, the home page the setup creates already has the widgets for the placements `home-main`,
+`home-main-mobile`, `home-secondary` and `home-secondary-mobile` ([hyva.md](hyva.md#the-home-page)): add those four
+placements with **Manual only** and their banners appear there.
+
 ## 7. Push Notifications
 
 Push notifications let brands send messages to shoppers who agree, through the browser.
