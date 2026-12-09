@@ -46,7 +46,9 @@ One command, `bin/setup.sh`, gives you a complete store:
 - **HTTPS** with automatic Let's Encrypt certificates, renewed by [Caddy](https://caddyserver.com) on its own; or,
   if you prefer, behind Cloudflare's proxy (SSL/TLS mode "Flexible"), with no certificate on the server.
 - **Password protection** (optional): the browser asks for a user name and password before it shows anything (HTTP
-  basic auth). Useful to keep a test store away from search engines and visitors.
+  basic auth). Useful to keep a test store away from visitors.
+- **Never indexed**: every response carries `X-Robots-Tag: noindex, nofollow` and `/robots.txt` asks crawlers to stay
+  away, with or without password protection, so the sample store never shows up in search results.
 - **Cron**: Magento's scheduled tasks run every minute, including the module's own jobs.
 - **Backups** of the database, the media and the configuration with one command, and a restore command.
 

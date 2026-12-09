@@ -18,13 +18,21 @@
 	}
 }
 
-# The store: compression, password protection and the reverse proxy to nginx, which picks the store view from the
+# The store: compression, password protection, no indexing and the reverse proxy to nginx, which picks the store view from the
 # host name. Caddy sends X-Forwarded-Proto (the scheme the shopper used), X-Forwarded-For and X-Forwarded-Host by
 # itself; nginx turns X-Forwarded-Proto=https into HTTPS=on, so Magento builds https:// links and does not redirect.
 (store) {
 	import {$CADDY_AUTH}
 
 	encode zstd gzip
+
+	# A test store, open without a password and full of sample data: search engines must not index it. The header
+	# covers every response (pages and images); robots.txt asks crawlers not to visit at all.
+	header X-Robots-Tag "noindex, nofollow"
+	respond /robots.txt <<TXT
+		User-agent: *
+		Disallow: /
+		TXT 200
 
 	reverse_proxy web:80 {
 		# The shopper's IP address (behind Cloudflare, from CF-Connecting-IP), for nginx and Magento
